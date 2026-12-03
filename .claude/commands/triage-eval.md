@@ -35,8 +35,6 @@ For each run, start a scorer agent with the ground truth and the final list of c
 
 ```json
 {
-  "arm": "single | vote | triage | triage-run",
-  "run": 1,
   "real_found": ["ground truth ids"],
   "real_missed": ["ground truth ids"],
   "not_bugs_flagged": ["ground truth ids"],
@@ -56,7 +54,7 @@ Compute these in the orchestrator, not in the scorer:
 
 Do not count `unlabelled` claims as false. On real code they can be real problems that the fixture does not know. Show them for a person to judge.
 
-Give the scorer only the final claims, not the arm name, so that it cannot favour an arm. For the `triage` arms, also record the level of each claim. A real bug at NOT VERIFIED and a not-bug at SUPPORTED are both errors of the Verifier. List them.
+Give the scorer only the final claims, not the arm name, so that it cannot favour an arm. Add the arm and the run number to the stored result yourself. For the `triage` arms, also record the level of each claim. A real bug at NOT VERIFIED and a not-bug at SUPPORTED are both errors of the Verifier. List them.
 
 ## Step 4: Store and report
 
