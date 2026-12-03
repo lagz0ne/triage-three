@@ -10,8 +10,7 @@ The eval compares these arms on the same fixture. All arms use the agent types i
 |---|---|
 | `single` | One `triage-three:finder`. Its claims are the result. |
 | `vote` | Three Finders with the same prompt, each alone. A claim is kept if two or more Finders made it. |
-| `triage` | The full skill as in `SKILL.md`, with `min=supported` and the read-only Verifier. |
-| `triage-run` | The same with `verifier-run` and the Runner. Only if the fixture code is a git repository. |
+| `triage` | The full skill as in `SKILL.md`, with `min=supported`. |
 
 `single` and `vote` are the baselines. Published studies found that multi-agent debate frequently does not beat these at equal cost (Smit et al. 2023, arXiv 2311.17371; Zhang et al. 2025, arXiv 2502.08788). If `triage` does not beat them here, that is a result to report, not to hide.
 
@@ -54,7 +53,7 @@ Compute these in the orchestrator, not in the scorer:
 
 Do not count `unlabelled` claims as false. On real code they can be real problems that the fixture does not know. Show them for a person to judge.
 
-Give the scorer only the final claims, not the arm name, so that it cannot favour an arm. Add the arm and the run number to the stored result yourself. For the `triage` arms, also record the level of each claim. A real bug at NOT VERIFIED and a not-bug at SUPPORTED are both errors of the Verifier. List them.
+Give the scorer only the final claims, not the arm name, so that it cannot favour an arm. Add the arm and the run number to the stored result yourself. For the `triage` arm, also record the level of each claim. A real bug at NOT VERIFIED and a not-bug at SUPPORTED are both errors of the Verifier. List them.
 
 ## Step 4: Store and report
 

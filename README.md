@@ -12,37 +12,28 @@ Verifier  gets one claim without its reasoning, tries to refute it
 Arbiter   merges, examines the Verifier's work, writes the report
 ```
 
-The result is only as good as the separation between the roles. Each role is a separate agent type with a fixed tool list, and each role gets only what it needs.
+The work and the verdict are separate. Each role is its own agent and gets only what it needs, so that one role cannot lead the next.
 
-| | Finder | Verifier | Runner | Arbiter |
-|---|---|---|---|---|
-| Tools | read | read, or run in its own worktree | run in its own worktree | read |
-| Material | yes | yes | script only | yes |
-| Claims of other Finders | no | no | no | yes |
-| Finder's reasoning | its own | **no** | no | only for refuted claims |
-| Finder's severity | its own | **no** | no | no |
-| Which angle, how many agreed | no | **no** | no | yes |
-| Verifier's evidence | no | its own | script and command | yes |
+| | Finder | Verifier | Arbiter |
+|---|---|---|---|
+| Material | yes | yes | yes |
+| Claims of other Finders | no | no | yes |
+| Finder's reasoning | its own | **no** | only for refuted claims |
+| Finder's severity | its own | **no** | no |
+| Which angle, how many agreed | no | **no** | yes |
+| Verifier's evidence | no | its own | yes |
 
-The Runner is not a fourth role. It runs a Verifier's test script a second time in a clean copy, so that a claimed test failure is one that occurred two times.
+The Arbiter gives the verdict but did none of the work. It can lower a level. It cannot raise one.
 
 ## Evidence levels
 
 | Level | Meaning |
 |---|---|
-| **Reproduced** | The Verifier ran a test and saw the failure. The Runner saw it again. |
+| **Reproduced** | The Verifier ran a test and saw the failure. The Arbiter ran it again and saw the same. |
 | **Supported** | The Verifier found the evidence itself and could not refute the claim. The Arbiter found the quote at the given place. |
 | **Not verified** | Not confirmed and not refuted. The report says what is missing. |
 
 Refuted claims are counted but not shown.
-
-## How strong is the separation
-
-- **Fixed by the agent types:** each role starts with an empty context. Finders, the read-only Verifier and the Arbiter have no tool that runs or writes. The run Verifier and the Runner work in their own git worktree, not in your files.
-- **Asked for in the prompt only:** a role is told to read only the material, but its read tool can open other files. A role with a shell is told not to use the network.
-- **To make the second group strict,** turn on the Claude Code sandbox with `/sandbox` before you start. It limits shell writes to the working directory and stops network use, for subagents too (macOS, Linux, WSL2).
-
-Tests run only on committed code in a git repository, because a worktree does not contain changes that are not committed. In other cases the highest level is Supported.
 
 ## Install
 
@@ -80,7 +71,7 @@ Nothing here is new. The skill connects known techniques.
 |---|---|
 | Propose, attack, decide | Devil's advocacy in decision research (Mason 1969; Schwenk 1990) |
 | Verifier without the reasoning | Factored verification in Chain-of-Verification (Dhuliawala et al. 2023, arXiv 2309.11495) |
-| Each role gets only what it needs | Blinding in trials and peer review; need-to-know and separation of duties in security |
+| Each role gets only what it needs | Blinding in trials and peer review |
 | A test as proof, run a second time | Proof-of-concept validation with independent re-execution (AnyPoC, arXiv 2604.11950) |
 | Angles | Perspective-Based Reading in software inspection (Basili et al. 1996) |
 | Baselines in the eval | Studies of multi-agent debate against self-consistency (arXiv 2311.17371, 2502.08788) |
@@ -91,7 +82,7 @@ Version 3 has no eval result yet. The eval in `eval/` compares the skill with tw
 
 ## History
 
-- **3.0** Evidence levels. Separated roles as agent types with fixed tools. Verifier without the Finder's reasoning. Removed: five style presets, point ledgers, the Investor loop, the limit of three angles and three runs.
+- **3.0** Evidence levels. One agent type for each role. Verifier without the Finder's reasoning. Removed: five style presets, point ledgers, the Investor loop, the limit of three angles and three runs.
 - **2.x** Point ledgers and the Investor loop.
 - **1.0** Pusher, Challenger, Arbiter with five style presets.
 
