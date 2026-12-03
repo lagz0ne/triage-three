@@ -3,7 +3,7 @@
 Development only. Not part of the installed plugin.
 
 - `/prepare-fixture <repo url> <tag>` builds a ground truth file in `fixtures/` and clones the code to `repos/` (not in git).
-- `/triage-eval [fixture] [arm] [runs=N]` runs the skill and two simpler baselines on a fixture and writes results to `results/` (not in git).
+- `/triage-eval [fixture] [arm] [runs=N]` runs the skill and two simpler baselines (one Finder, and three Finders with a vote) on a fixture and writes results to `results/` (not in git).
 
 ## State
 
