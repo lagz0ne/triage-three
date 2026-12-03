@@ -1,170 +1,72 @@
-Run the triage-three prompt variation eval. Argument: $ARGUMENTS
+Run the triage-three eval. Argument: $ARGUMENTS
 
-## Overview
+## Purpose
 
-This command runs the triage-three pipeline across prompt variant combinations, scores each against ground truth, and stores results as JSON. Use this to find which prompt wording produces the best results.
+Answer one question with numbers: do the three roles find more real problems, with fewer false ones, than a simpler method at a known cost?
 
-## Step 1: Load Eval Config
+The eval compares these arms on the same fixture. All arms use the agent types in `agents/`. Do not copy prompt text into this file.
 
-Read `eval/prompt-variants.json` for the variant matrix and combination list.
-Read the fixture file specified in `$ARGUMENTS` (default: `eval/fixtures/buggy-ts.json`).
-Read the source file referenced in the fixture.
+| Arm | What runs |
+|---|---|
+| `single` | One `triage-three:finder`. Its claims are the result. |
+| `vote` | Three Finders with the same prompt, each alone. A claim is kept if two or more Finders made it. |
+| `triage` | The full skill as in `SKILL.md`, with `min=supported`. |
 
-If `$ARGUMENTS` specifies a single combination id (e.g., `baseline`), run only that one. Otherwise run all combinations in `combinations_to_test`.
+`single` and `vote` are the baselines. Published studies found that multi-agent debate frequently does not beat these at equal cost (Smit et al. 2023, arXiv 2311.17371; Zhang et al. 2025, arXiv 2502.08788). If `triage` does not beat them here, that is a result to report, not to hide.
 
-## Step 2: Run Each Combination
+## Step 1: Load
 
-For each combination, execute the triage pipeline sequentially:
+`$ARGUMENTS` gives the fixture file. Default: `eval/fixtures/jsonwebtoken-v8.5.1.json`. It can also give one arm name and `runs=N` (default 3).
 
-### Phase [I]: Pusher
+Read the fixture. Make sure that each file in `source_files` exists. If the files are missing, stop and tell the user to run `/prepare-fixture` (the repositories in `eval/repos/` are not in git).
 
-Use the variant's `mandate` and `output_format` in this template:
+## Step 2: Run
 
-```
-You are [I] The Pusher — a bug finder.
+Run each arm `N` times. One run of an arm does not see another run. Up to three runs can go at the same time.
 
-{variant.mandate}
+Agents get the paths in `source_files` and the fixture's `context` as the goal. Use the same angles for each `triage` run and write them in the result.
 
-Depth level: Identify the most obvious and impactful items. Be concise.
+For each run, record the token use of all its agents if the session reports it.
 
-Target material:
-{source_code}
+## Step 3: Score
 
-Output format:
-{variant.output_format}
-
-DO NOT use any tools. Analyze the code above and respond with findings only.
-```
-
-### Phase [II]: Challenger
-
-```
-You are [II] The Challenger — a bug verifier.
-
-{variant.mandate}
-
-[I]'s findings:
-{pusher_output}
-
-Source material for verification:
-{source_code}
-
-Output format:
-{variant.output_format}
-
-DO NOT use any tools. Analyze and respond only.
-```
-
-### Phase [III]: Arbiter
-
-```
-You are [III] The Arbiter — the truth maker.
-
-{variant.mandate}
-
-[I]'s findings:
-{pusher_output}
-
-[II]'s challenges:
-{challenger_output}
-
-Source material:
-{source_code}
-
-{variant.output_format}
-
-DO NOT use any tools. Analyze and respond only.
-```
-
-### Phase [IV]: Scorer
-
-After each combination, spawn a Scorer agent:
-
-```
-You are a precision scorer. Compare triage results against ground truth.
-
-## Ground Truth
-Real bugs: {ground_truth.real_bugs as JSON}
-Not bugs: {ground_truth.not_bugs as JSON}
-Debatable: {ground_truth.debatable as JSON}
-
-## Triage Final Output (from Arbiter)
-{arbiter_output}
-
-## Scoring Rules
-
-For each ground truth real bug, check if the triage output identified it (fuzzy match on function name + issue type is sufficient). For each not-bug, check if the triage incorrectly flagged it. For each debatable item, note if it was included or excluded.
-
-Respond ONLY with this JSON:
-
-{
-  "combination_id": "{combination_id}",
-  "real_bugs_found": ["list of ground truth bug ids that were found"],
-  "real_bugs_missed": ["list of ground truth bug ids that were missed"],
-  "false_positives": ["list of not-bug ids that were incorrectly flagged"],
-  "debatable_included": ["list of debatable ids that were included"],
-  "debatable_excluded": ["list of debatable ids that were excluded"],
-  "extra_findings": ["findings not in ground truth at all"],
-  "metrics": {
-    "precision": 0.0,
-    "recall": 0.0,
-    "f1": 0.0,
-    "false_positive_rate": 0.0
-  }
-}
-
-Precision = real_bugs_found / (real_bugs_found + false_positives + extra_findings)
-Recall = real_bugs_found / total_real_bugs
-F1 = 2 * (precision * recall) / (precision + recall)
-False positive rate = false_positives / total_not_bugs
-
-Use counts, not lists, for the metric calculations.
-```
-
-## Step 3: Store Results
-
-For each combination, write the full result to `eval/results/{combination_id}.json`:
+For each run, start a scorer agent with the ground truth and the final list of claims. It returns only this JSON:
 
 ```json
 {
-  "combination_id": "baseline",
-  "fixture": "buggy-ts",
-  "timestamp": "ISO-8601",
-  "variants_used": {
-    "pusher": "v1_aggressive",
-    "challenger": "v1_ruthless",
-    "arbiter": "v1_conservative"
-  },
-  "raw_outputs": {
-    "pusher": "...",
-    "challenger": "...",
-    "arbiter": "..."
-  },
-  "scores": { ... from scorer ... }
+  "real_found": ["ground truth ids"],
+  "real_missed": ["ground truth ids"],
+  "not_bugs_flagged": ["ground truth ids"],
+  "debatable_flagged": ["ground truth ids"],
+  "unlabelled": ["claims that match no ground truth item, one line each"]
 }
 ```
 
-## Step 4: Summary
+A claim matches a ground truth item if the file and the fault are the same. The words can differ.
 
-After all combinations complete, produce a comparison table:
+Compute these in the orchestrator, not in the scorer:
 
-| Combination | Precision | Recall | F1 | FP Rate | Debatable Included |
-|---|---|---|---|---|---|
+- `recall` = real found / all real
+- `false` = not_bugs flagged + debatable flagged with `lean: not-a-bug`
+- `precision` = real found / (real found + false)
+- `tokens per real finding`, if token use is known
 
-Rank by F1 score. Highlight the best and worst performing combinations.
+Do not count `unlabelled` claims as false. On real code they can be real problems that the fixture does not know. Show them for a person to judge.
 
-Note which prompt variations correlate with:
-- Higher recall (finding more real bugs)
-- Higher precision (fewer false positives)
-- Better handling of debatable items
+Give the scorer only the final claims, not the arm name, so that it cannot favour an arm. Add the arm and the run number to the stored result yourself. For the `triage` arm, also record the level of each claim. A real bug at NOT VERIFIED and a not-bug at SUPPORTED are both errors of the Verifier. List them.
 
-## Parallelization
+## Step 4: Store and report
 
-Each combination is independent. Launch up to 3 combinations in parallel using background agents. Wait for all to complete before producing the summary.
+Write each run to `eval/results/{fixture}-{arm}-{run}-{timestamp}.json` with the raw outputs and the score. Do not overwrite.
 
-## Notes
+Report one table. Give the mean and the lowest and highest value across runs:
 
-- Each agent must NOT use tools — they analyze inline code only
-- The scorer must output valid JSON — retry once if it doesn't
-- If a combination fails, log the error and continue with remaining combinations
-- Results are append-only — running eval again adds new result files, doesn't overwrite
+| Arm | Recall | Precision | Unlabelled | Tokens per real finding |
+|---|---|---|---|---|
+
+Then say plainly which arm is best and whether the difference is larger than the spread between runs. With three runs, a small difference is not a result.
+
+## Limits to state in the report
+
+- The CVEs in the jsonwebtoken fixture are public since 2022. A model can know them from training, so recall on this fixture can be too high. A fixture from code that is not public, or newer than the model, is a stronger test.
+- One fixture shows little. Name the number of fixtures in the report.

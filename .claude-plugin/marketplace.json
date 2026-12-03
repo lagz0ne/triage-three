@@ -1,14 +1,14 @@
 {
   "name": "triage-three-marketplace",
-  "description": "Adversarial triage with three roles for high-confidence results",
+  "description": "Triage with three roles and evidence levels",
   "owner": {
     "name": "lagz0ne"
   },
   "plugins": [
     {
       "name": "triage-three",
-      "description": "Adversarial triage with three roles: Pusher, Challenger, Arbiter. Produces high-confidence results through tension and refinement.",
-      "version": "1.0.0",
+      "description": "Triage with three roles: Finders propose claims, a Verifier tries to refute them, an Arbiter reports each claim with its evidence level.",
+      "version": "3.0.0",
       "source": "./",
       "author": {
         "name": "lagz0ne"

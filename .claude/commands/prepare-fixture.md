@@ -2,7 +2,7 @@ Prepare a ground truth fixture for triage-eval. Argument: $ARGUMENTS
 
 ## Overview
 
-Build a ground truth fixture JSON from a real project with known bugs. The fixture defines what is a real bug, what is not, and what is debatable — used by `/triage-eval` to score prompt variants.
+Build a ground truth fixture JSON from a real project with known bugs. The fixture defines what is a real bug, what is not, and what is debatable. `/triage-eval` uses it to score the skill against simpler baselines.
 
 ## Step 1: Identify Source
 
@@ -129,7 +129,8 @@ Ask user to confirm or adjust before finalizing.
 
 ## Notes
 
-- Fixture files are gitignored — they stay local for eval development
+- Fixture files in `eval/fixtures/` are in git. The cloned code in `eval/repos/` and the results in `eval/results/` are not.
 - Each fixture should have at least 3 real bugs and 1 not-bug for meaningful eval
-- Debatable items are what differentiate prompt variants — include them when found
+- Debatable items show the difference between methods. Include them when found.
+- Prefer code that is not public or is newer than the model. A model can know public CVEs from training.
 - Always include the version tag so the fixture is reproducible

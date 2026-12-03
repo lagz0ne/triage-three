@@ -1,22 +1,39 @@
 # triage-three
 
-Adversarial triage with three roles. High-confidence results through tension and refinement.
+Triage with three roles. Each claim in the report has an evidence level.
 
 ## Principle
 
-Progress needs a pusher — someone who moves fast, digs deep, and doesn't self-censor. But speed breeds recklessness: vagueness, exaggeration, even fabrication. So the pusher needs a challenger — someone who questions through Socratic interrogation, exposing weaknesses not by assertion but by asking the questions that reveal whether a finding holds up.
-
-This creates tension. The pusher proposes. The challenger asks: *"What evidence proves this? What would disprove it? Is this the root cause or a symptom? What's the alternative explanation?"* Both sides stretch. But raw tension is noise. A third role — the arbiter — resolves it, emitting only truth that survived the gauntlet.
-
-**Three roles, multiple angles:**
+Progress needs a role that moves fast and makes claims. Speed gives wrong claims too. So a second role tries to break each claim, and a third role reports what is left.
 
 ```
-[I] Pusher      →  generates findings from a specific angle
-[II] Challenger  →  Socratically questions [I]'s output
-[III] Arbiter    →  synthesizes across all pairs, emits verified truth
+Finders   propose claims, one Finder per angle, each works alone
+Verifier  gets one claim without its reasoning, tries to refute it
+Arbiter   merges, examines the Verifier's work, writes the report
 ```
 
-Multiple Pusher–Challenger pairs can explore different angles of the same problem (e.g., correctness + security + performance). The Arbiter synthesizes across all pairs, catching cross-angle patterns and resolving conflicts. Everything works in threes: three roles, up to three angles, up to three runs.
+The work and the verdict are separate. Each role is its own agent and gets only what it needs, so that one role cannot lead the next.
+
+| | Finder | Verifier | Arbiter |
+|---|---|---|---|
+| Material | yes | yes | yes |
+| Claims of other Finders | no | no | yes |
+| Finder's reasoning | its own | **no** | only for refuted claims |
+| Finder's severity | its own | **no** | no |
+| Which angle, how many agreed | no | **no** | yes |
+| Verifier's evidence | no | its own | yes |
+
+The Arbiter gives the verdict but did none of the work. It can lower a level. It cannot raise one.
+
+## Evidence levels
+
+| Level | Meaning |
+|---|---|
+| **Reproduced** | The Verifier ran a test and saw the failure. The Arbiter ran it again and saw the same. |
+| **Supported** | The Verifier found the evidence itself and could not refute the claim. The Arbiter found the quote at the given place. |
+| **Not verified** | Not confirmed and not refuted. The report says what is missing. |
+
+Refuted claims are counted but not shown.
 
 ## Install
 
@@ -25,91 +42,50 @@ claude plugin marketplace add lagz0ne/triage-three
 claude plugin install triage-three
 ```
 
-## Usage
+## Use
 
-```
-/triage-three <what to triage and what you're looking for> [style=...]
-```
-
-**Examples:**
+It is a skill. Ask for it in plain words, or call it:
 
 ```
 /triage-three find security bugs in src/auth/
-/triage-three review this PR for correctness
-/triage-three analyze the error handling in lib/
-/triage-three audit the API design style=wide-funnel
-/triage-three find performance issues in the hot path
+/triage-three review the design in docs/architecture.md
+/triage-three check the API docs against the implementation
+/triage-three find why payments fail now and then
+/triage-three assess the risk of the upgrade to express 5
 ```
 
-The command will:
-1. Infer roles from your goal and calibrate effort (angles, depth) from the query's scope and stakes
-2. Scope the target files
-3. Run Pusher–Challenger pairs (in parallel across angles)
-4. Synthesize with the Arbiter across all angles
-5. Present only verified findings with cross-angle insights
+One option: `min=reproduced|supported|unverified` sets the lowest level in the report. The default is `supported`.
 
-## Style Presets
-
-All presets were eval-tested against real CVEs (jsonwebtoken v8.5.1) and synthetic bug fixtures. Every preset achieves F1 1.0 on ground truth.
-
-| Style | Pusher | Challenger | Arbiter | Best for |
-|---|---|---|---|---|
-| `measured` (default) | Accuracy over quantity | Balanced verification | Conservative | General use. Least noise, least tokens. |
-| `wide-funnel` | Aggressive | Balanced verification | Inclusive | When you'd rather over-report than miss something. Surfaces borderline findings as "LIKELY". |
-| `baseline` | Aggressive | Ruthless | Conservative | Maximum filtering. May exclude borderline-real issues. |
-| `paranoid` | Assume everything is broken | Disprove every finding | Strict (zero FP) | Security audits. Highest token cost. |
-| `max-tension` | Assume everything is broken | Disprove every finding | Conservative | Deep search with strong filtering. |
-
-## Effort Calibration
-
-Effort is inferred from your query — no parameter tables to fill out.
-
-| Effort | Angles | Depth | Triggered by |
-|---|---|---|---|
-| **Light** | 1 | surface | Focused question, single file, low stakes |
-| **Standard** | 3 | thorough | Most tasks. Module-level, multiple concerns. |
-| **Deep** | 3 | exhaustive | Critical systems, security audits, complex problems |
-
-You can always override by passing `style=...` for prompt presets. Everything else is calibrated from context.
-
-## Use Cases
-
-**Security audit** — Find vulnerabilities, verify they're real, exclude false positives.
 ```
-/triage-three security audit on src/ style=paranoid depth=2
+/triage-three audit lib/ min=unverified     show the borderline claims too
+/triage-three audit lib/ min=reproduced     only claims with a failed test
 ```
 
-**Code review** — Catch bugs, logic errors, and edge cases before merge.
-```
-/triage-three review the changes in this branch
-```
+The skill selects the angles (one for a narrow question, two to four for a broad one) and tells you. It does one run. It does a second run only when you ask for depth, and it stops when a run adds nothing new.
 
-**Architecture review** — Evaluate design decisions, find coupling issues, surface hidden assumptions.
-```
-/triage-three review architecture of the auth system style=wide-funnel
-```
+## Where the ideas come from
 
-**Bug triage** — Analyze a bug report, verify the root cause, rule out red herrings.
-```
-/triage-three investigate why payments fail intermittently
-```
+Nothing here is new. The skill connects known techniques.
 
-**Documentation audit** — Find inaccuracies, missing sections, and outdated information.
-```
-/triage-three audit the API docs for accuracy against the implementation
-```
+| Part | Source |
+|---|---|
+| Propose, attack, decide | Devil's advocacy in decision research (Mason 1969; Schwenk 1990) |
+| Verifier without the reasoning | Factored verification in Chain-of-Verification (Dhuliawala et al. 2023, arXiv 2309.11495) |
+| Each role gets only what it needs | Blinding in trials and peer review |
+| A test as proof, run a second time | Proof-of-concept validation with independent re-execution (AnyPoC, arXiv 2604.11950) |
+| Angles | Perspective-Based Reading in software inspection (Basili et al. 1996) |
+| Baselines in the eval | Studies of multi-agent debate against self-consistency (arXiv 2311.17371, 2502.08788) |
 
-**Dependency risk** — Assess a dependency for security, maintenance, and compatibility risks.
-```
-/triage-three evaluate the risk of upgrading to next major version of express
-```
+## State of the evidence
 
-## How It Was Built
+Version 3 has no eval result yet. The eval in `eval/` compares the skill with two simpler methods (one agent, and three agents with a vote). See `eval/README.md`.
 
-The prompt presets were developed using an eval system with:
-- A **prompt variation matrix** (3 variants per role, 5 combinations)
-- **Ground truth fixtures** from real CVEs (jsonwebtoken v8.5.1) and synthetic bugs
-- **Precision/recall/F1 scoring** against known bugs, non-bugs, and debatable items
-- 10 eval runs across 2 fixtures to find which wording works best
+## History
 
-The key insight: the differentiator between presets isn't whether they find real bugs (all do), but how they handle **debatable items** — findings that are real but borderline. The `measured` preset excludes debatables cleanly. The `wide-funnel` preset surfaces them as "LIKELY". Choose based on your tolerance for noise vs. your fear of missing something.
+- **3.0** Evidence levels. One agent type for each role. Verifier without the Finder's reasoning. Removed: five style presets, point ledgers, the Investor loop, the limit of three angles and three runs.
+- **2.x** Point ledgers and the Investor loop.
+- **1.0** Pusher, Challenger, Arbiter with five style presets.
+
+## License
+
+MIT

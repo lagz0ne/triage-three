@@ -1,11 +1,17 @@
 {
   "name": "triage-three",
-  "version": "2.1.0",
-  "description": "Adversarial triage with three roles: Pusher, Challenger, Arbiter. Produces high-confidence results through tension and refinement.",
+  "version": "3.0.0",
+  "description": "Triage with three roles: Finders propose claims, a Verifier tries to refute them, an Arbiter reports each claim with its evidence level.",
   "author": {
     "name": "lagz0ne"
   },
   "repository": "https://github.com/lagz0ne/triage-three",
   "license": "MIT",
-  "keywords": ["triage", "adversarial", "code-review", "security", "quality"]
+  "keywords": [
+    "triage",
+    "verification",
+    "review",
+    "audit",
+    "evidence"
+  ]
 }
